@@ -1,0 +1,4 @@
+include API_ENDPOINTS.md
+include airsoft_defence.toml
+recursive-include examples *.py
+recursive-include tests *.py
