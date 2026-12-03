@@ -208,6 +208,20 @@ versions = api.legal_versions()
 
 Use an API-relative path beginning with `/` without the `/api` prefix. Pass query parameters separately. The SDK returns decoded dictionaries or lists, or `None` for an empty response. Filters and pagination follow the API documentation.
 
+### Game check-ins
+
+Both methods accept an optional API-shaped body:
+
+```python
+api.check_in_player(site_id, user_id, {"play_date": "2025-11-08"})
+api.self_check_in(site_id, {
+    "play_date": "2025-11-08",
+    "location": {"latitude": 51.5, "longitude": -0.12, "accuracy": 18},
+})
+```
+
+Omit `play_date` to use the server receipt date in Europe/London. Invalid or future London dates return 422. Self check-ins may also include `location` with latitude and longitude in decimal degrees and accuracy in metres, or `{"status": "permission_denied"}` / `{"status": "unavailable"}` when appropriate. Omit `location` entirely if GPS is unsupported; `None` or an empty dictionary is assessed differently. For self check-ins, location and historical dates are advisory and can add risk points. A 201 acknowledges processing, not a saved record; duplicates may return 409.
+
 ## Handle errors and run tests
 
 `ApiError` exposes `status_code`, any JSON `response`, and `retry_after`. Check credentials on 401 and scope, role, or record access on 403. A 409 on attendance may mean the check-in already exists. Use the response details on 422 and the Retry-After header on 429. `TransportError` covers network failures, timeouts, and invalid successful responses. `ValueError` covers invalid settings or request arguments.

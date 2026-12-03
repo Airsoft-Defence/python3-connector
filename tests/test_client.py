@@ -169,6 +169,33 @@ class ClientTests(unittest.TestCase):
         query = urllib.parse.urlsplit(self.requests[-1].full_url).query
         self.assertEqual(urllib.parse.parse_qs(query), {"id": ["1", "2"], "search": ["A & B"]})
 
+    def test_check_in_optional_body(self) -> None:
+        """Forward dates, GPS readings, and failure statuses without changing them."""
+        for call, path in (
+            (lambda: self.client.check_in_player(12, 34), "/api/games/checkin/12/34"),
+            (lambda: self.client.self_check_in(12), "/api/games/self-checkin/12"),
+        ):
+            call()
+            self.assertEqual(urllib.parse.urlsplit(self.requests[-1].full_url).path, path)
+            self.assertIsNone(self.requests[-1].data)
+
+        self.client.check_in_player(12, 34, {"play_date": "2025-11-08"})
+        self.assertEqual(self.requests[-1].get_header("Content-type"), "application/json")
+        self.assertEqual(json.loads(self.requests[-1].data), {"play_date": "2025-11-08"})
+        for data in (
+            {"play_date": "2025-11-08", "location": {"latitude": 0, "longitude": -0.12, "accuracy": 18}},
+            {"location": {"status": "permission_denied"}},
+            {"location": {"status": "unavailable"}},
+            {"location": None},
+            {"location": {}},
+            {},
+        ):
+            with self.subTest(data=data):
+                self.client.self_check_in(12, data)
+                self.assertEqual(urllib.parse.urlsplit(self.requests[-1].full_url).path, "/api/games/self-checkin/12")
+                self.assertEqual(self.requests[-1].get_header("Content-type"), "application/json")
+                self.assertEqual(json.loads(self.requests[-1].data), data)
+
     def test_cli_examples(self) -> None:
         """Run OAuth, store and defence status scripts with the mocked transport."""
         cases = [

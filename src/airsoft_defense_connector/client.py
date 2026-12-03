@@ -354,13 +354,17 @@ class Client:
         """Read the API defence status of a player the account is allowed to check."""
         return self.request("GET", f"/players/{_record_id(player_id)}/status")
 
-    def check_in_player(self, site_id: int | str, user_id: int | str) -> JsonResponse:
-        """Record an attendee's check-in at a specific site."""
-        return self.request("POST", f"/games/checkin/{_record_id(site_id)}/{_record_id(user_id)}")
+    def check_in_player(
+        self, site_id: int | str, user_id: int | str, data: dict[str, Any] | None = None
+    ) -> JsonResponse:
+        """Record an attendee's check-in, optionally supplying play_date in YYYY-MM-DD format."""
+        return self.request(
+            "POST", f"/games/checkin/{_record_id(site_id)}/{_record_id(user_id)}", json=data
+        )
 
-    def self_check_in(self, site_id: int | str) -> JsonResponse:
-        """Record the authenticated user's check-in at the specified site."""
-        return self.request("POST", f"/games/self-checkin/{_record_id(site_id)}")
+    def self_check_in(self, site_id: int | str, data: dict[str, Any] | None = None) -> JsonResponse:
+        """Record the authenticated user's check-in with optional play_date and location."""
+        return self.request("POST", f"/games/self-checkin/{_record_id(site_id)}", json=data)
 
     def legal_versions(self) -> JsonResponse:
         """Read the current legal document versions."""
