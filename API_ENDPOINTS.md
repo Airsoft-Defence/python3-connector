@@ -1,6 +1,6 @@
 # Airsoft Defence API endpoint reference for Python
 
-The Python client provides named methods for the 87 API routes below. Paths are relative to the selected API base, which normally ends in `/api`. See the [Airsoft Defence API documentation](https://airsoft-defence.co.uk/api) for payloads, permissions, and response fields, and the [SDK README](README.md) for authentication.
+The Python client provides named methods for the 86 API routes below. Paths are relative to the selected API base, which normally ends in `/api`. See the [Airsoft Defence API documentation](https://airsoft-defence.co.uk/api) for payloads, permissions, and response fields, and the [SDK README](README.md) for authentication.
 
 - Pass the printed hexadecimal member ID as a string to `player_status_by_member_id()`. To resolve a scanned card UUID and retrieve the printed member ID, call `search_players({"id": uuid})` and require an exact, unambiguous match before calling `player_status()` with the returned record ID.
 - List methods with filters take a dictionary. Write methods with variable fields use a dictionary with the API's documented JSON keys.
@@ -49,8 +49,7 @@ The Python client provides named methods for the 87 API routes below. Paths are 
 | POST | `/stores/{storeId}/photo` | `upload_store_photo` |
 | POST | `/stores/{storeId}/attach-user/{userId}` | `attach_user_to_store` |
 | POST | `/stores/{storeId}/remove-user/{userId}` | `remove_user_from_store` |
-| GET | `/users` | `list_users` |
-| GET | `/users/ids` | `list_user_ids` |
+| GET | `/users` | `list_users` (disabled, HTTP 400 with "User ID is required.") |
 | GET | `/users/{userId}` | `get_user` |
 | POST | `/users/password` | `change_password` |
 | GET | `/games/count` | `game_count` |
@@ -65,7 +64,7 @@ The Python client provides named methods for the 87 API routes below. Paths are 
 | POST | `/payments/process` | `process_payment` |
 | GET | `/payments/status/{paymentId}` | `get_payment_status` |
 | POST | `/payments/failed/{paymentId}` | `mark_payment_failed` |
-| GET | `/players` | `list_players` |
+| GET | `/players` | `list_players` (disabled, HTTP 400 with "Member ID is required.") |
 | POST | `/players` | `create_player` |
 | GET | `/players/count` | `player_count` |
 | POST | `/players/search` | `search_player` |

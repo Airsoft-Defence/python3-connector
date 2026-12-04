@@ -4,11 +4,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import OpenerDirector
 from unittest.mock import patch
 
-from airsoft_defense_connector import Client, TransportError
+from airsoft_defense_connector import ApiError, Client, TransportError
 from test_client import FixtureResponse
 
 # Payload fixtures verify encoding. The API validates endpoint-specific fields.
@@ -35,8 +36,6 @@ ENDPOINTS = (
     ("upload_store_photo", "POST", "/stores/550e8400-e29b-41d4-a716-446655440000/photo", ["550e8400-e29b-41d4-a716-446655440000", "@photo"], None, "multipart", True),
     ("attach_user_to_store", "POST", "/stores/550e8400-e29b-41d4-a716-446655440000/attach-user/550e8400-e29b-41d4-a716-446655440000", ["550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000"], None, None, True),
     ("remove_user_from_store", "POST", "/stores/550e8400-e29b-41d4-a716-446655440000/remove-user/550e8400-e29b-41d4-a716-446655440000", ["550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000"], None, None, True),
-    ("list_users", "GET", "/users", [{"page": 2}], None, "page=2", True),
-    ("list_user_ids", "GET", "/users/ids", [{"page": 2}], None, "page=2", True),
     ("get_user", "GET", "/users/550e8400-e29b-41d4-a716-446655440000", ["550e8400-e29b-41d4-a716-446655440000"], None, None, True),
     ("change_password", "POST", "/users/password", ["old", "new"], {"old_password": "old", "password": "new", "password_confirmation": "new"}, None, True),
     ("game_count", "GET", "/games/count", [], None, None, True),
@@ -51,7 +50,6 @@ ENDPOINTS = (
     ("process_payment", "POST", "/payments/process", [{"note": "fixture"}], {"note": "fixture"}, None, True),
     ("get_payment_status", "GET", "/payments/status/550e8400-e29b-41d4-a716-446655440000", ["550e8400-e29b-41d4-a716-446655440000"], None, None, True),
     ("mark_payment_failed", "POST", "/payments/failed/550e8400-e29b-41d4-a716-446655440000", ["550e8400-e29b-41d4-a716-446655440000", "declined"], {"error": "declined"}, None, True),
-    ("list_players", "GET", "/players", [{"page": 2}], None, "page=2", True),
     ("create_player", "POST", "/players", [{"note": "fixture"}], {"note": "fixture"}, None, True),
     ("player_count", "GET", "/players/count", [], None, None, True),
     ("search_player", "POST", "/players/search", [{"note": "fixture"}], {"note": "fixture"}, None, True),
@@ -120,6 +118,27 @@ class EndpointTests(unittest.TestCase):
                             self.assertEqual(json.loads(request.data), payload)
                         else:
                             self.assertIsNone(request.data)
+
+    def test_disabled_directory_errors(self) -> None:
+        """Preserve the API error and make just one request per listing call."""
+        client = Client(token="fixture-token", base_url="https://app.example.test/api")
+        for method, path, required_message in (
+            (client.list_users, "/users", "User ID is required."),
+            (client.list_players, "/players", "Member ID is required."),
+        ):
+            for status in (400, 401, 403, 404, 429, 500):
+                with self.subTest(path=path, status=status):
+                    message = required_message if status == 400 else f"Fixture HTTP {status}"
+                    url = "https://app.example.test/api" + path + "?page=2"
+                    body = FixtureResponse(json.dumps({"message": message}).encode(), status)
+                    fixture = HTTPError(url, status, message, body.headers, body)
+                    with patch.object(OpenerDirector, "open", side_effect=fixture) as opener:
+                        with self.assertRaises(ApiError) as result:
+                            method({"page": 2})
+                        opener.assert_called_once()
+                        self.assertEqual(opener.call_args.args[0].full_url, url)
+                    self.assertEqual(result.exception.status_code, status)
+                    self.assertEqual(result.exception.response, {"message": message})
 
     def test_invalid_route_id(self) -> None:
         """Reject a route segment that could address a different API resource."""

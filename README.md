@@ -189,7 +189,11 @@ Keep the selected store, OAuth credentials, and token set together on the server
 
 Pass the printed hexadecimal member ID as a string to `api.player_status_by_member_id("00ab12cd34ef5")`. The helper resolves the member ID before checking defence status. An empty search returns `None`. This flow requires permission to search the player list.
 
-The source repository and source archive include `API_ENDPOINTS.md`, which maps all 87 documented routes to SDK methods. Use `api.search_players({"member_id": member_id})` to look up a membership reference and `api.player_status(player_id)` to check the returned record ID. Photo methods accept a local path as a string or `Path`. Record IDs can be UUIDs or positive numeric IDs on compatible routes.
+Bulk user and player listing is disabled. `list_users()` and `list_players()` remain callable for compatibility. After authentication and authorisation, they raise `ApiError` with HTTP 400 and the respective API message (`User ID is required.` or `Member ID is required.`). Inspect `status_code` and `response["message"]` for these details. Authentication and authorisation can return HTTP 401 or 403 first.
+
+Use `get_user(user_id)` with a user UUID or `get_player(player_id)` with a player record ID for individual lookups. Use `player_status_by_member_id(member_id)` to check a defence by printed member ID.
+
+The source repository and source archive include `API_ENDPOINTS.md`, which maps all 86 documented route entries to SDK methods. Use `api.search_players({"member_id": member_id})` to look up a membership reference and `api.player_status(player_id)` to check the returned record ID. Photo methods accept a local path as a string or `Path`. Record IDs can be UUIDs or positive numeric IDs on compatible routes.
 
 | Area | Methods |
 | --- | --- |

@@ -165,7 +165,7 @@ class ClientTests(unittest.TestCase):
         self.client.check_in_player(12, 34)
         self.assertTrue(self.requests[-1].full_url.endswith("/games/checkin/12/34"))
         self.assertEqual(self.requests[-1].get_method(), "POST")
-        self.client.request("GET", "/players", query={"id": [1, 2], "search": "A & B"})
+        self.client.request("GET", "/sites", query={"id": [1, 2], "search": "A & B"})
         query = urllib.parse.urlsplit(self.requests[-1].full_url).query
         self.assertEqual(urllib.parse.parse_qs(query), {"id": ["1", "2"], "search": ["A & B"]})
 

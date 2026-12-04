@@ -455,12 +455,12 @@ class Client:
         return self.request("POST", f"/stores/{_record_id(store_id)}/remove-user/{_record_id(user_id)}")
 
     def list_users(self, query: Query | None = None) -> JsonResponse:
-        """List users visible to the authenticated account."""
-        return self.request("GET", "/users", query=query)
+        """Compatibility wrapper for a disabled bulk route. Use get_user().
 
-    def list_user_ids(self, query: Query | None = None) -> JsonResponse:
-        """List user identifiers with optional pagination."""
-        return self.request("GET", "/users/ids", query=query)
+        Raises ApiError with HTTP 400 ("User ID is required.") after
+        authentication and authorisation.
+        """
+        return self.request("GET", "/users", query=query)
 
     def get_user(self, user_id: int | str) -> JsonResponse:
         """Read a user by ID."""
@@ -525,7 +525,11 @@ class Client:
         )
 
     def list_players(self, query: Query | None = None) -> JsonResponse:
-        """List players visible to the authenticated account."""
+        """Compatibility wrapper for a disabled bulk route. Use get_player().
+
+        Raises ApiError with HTTP 400 ("Member ID is required.") after
+        authentication and authorisation.
+        """
         return self.request("GET", "/players", query=query)
 
     def create_player(self, data: dict[str, Any]) -> JsonResponse:
